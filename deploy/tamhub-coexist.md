@@ -1,5 +1,7 @@
 # TamHub on the same VPS as inspoXbaseline
 
+TamHub is the **in-house retail ERP** for this stack (inventory, cost, margin) — not a temporary bridge to Misa/Odoo. Product roadmap: `tamhub/docs/RETAIL_ERP_ROADMAP.md`.
+
 Two **inspo** tenants (`shop1`, `baseline`) map to two **TamHub** ecommerce tenants (same subdomains). Shared data:
 
 | Data | Source of truth (storefront) | TamHub copy |
