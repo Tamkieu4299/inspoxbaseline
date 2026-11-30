@@ -38,6 +38,7 @@ from ..schemas import (
     ShopQuizPublicOut,
     HomePopupProductPublic,
     SitePublic,
+    SiteSeoPublic,
     OrderCreateIn,
     OrderCreatedOut,
     OrderPublicOut,
@@ -1152,6 +1153,52 @@ def _resolve_home_popup_products(
             )
         )
     return out
+
+
+@router.get("/site/seo", response_model=SiteSeoPublic)
+def get_site_seo(
+    lang: str = "vi",
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    site = db.scalar(
+        select(SiteSettings)
+        .options(
+            selectinload(SiteSettings.logo_media),
+            selectinload(SiteSettings.favicon_media),
+        )
+        .where(SiteSettings.tenant_id == tenant.id)
+    )
+    if site is None:
+        site = SiteSettings(tenant_id=tenant.id)
+        db.add(site)
+        db.commit()
+        db.refresh(site)
+
+    def loc(en: str | None, vi: str | None) -> str | None:
+        if lang == "vi":
+            return (vi or en or None)
+        return (en or vi or None)
+
+    title = (site.site_name or "Store").strip()
+    footer_tagline = loc(site.footer_tagline, site.footer_tagline_vi)
+    collections_subtitle = loc(site.collections_subtitle, site.collections_subtitle_vi)
+    description = (footer_tagline or collections_subtitle or title).strip()
+    image_url = None
+    if site.logo_media and site.logo_media.url:
+        image_url = site.logo_media.url
+    elif site.favicon_media and site.favicon_media.url:
+        image_url = site.favicon_media.url
+    canonical = (site.storefront_url or "").strip() or None
+    if canonical and not canonical.endswith("/"):
+        canonical = f"{canonical}/"
+
+    return SiteSeoPublic(
+        title=title,
+        description=description,
+        image_url=image_url,
+        canonical_url=canonical,
+    )
 
 
 @router.get("/site", response_model=SitePublic)

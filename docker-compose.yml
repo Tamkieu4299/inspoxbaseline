@@ -70,7 +70,12 @@ services:
       context: ./frontend
       args:
         VITE_TENANT_SLUG: "${VITE_TENANT_SLUG:-shop1}"
+        VITE_STOREFRONT_URL: "${SHOP1_PUBLIC_URL:-https://inspoactive.com}"
     container_name: inspo-frontend
+    environment:
+      INSPO_TENANT_SLUG: shop1
+      INSPO_STOREFRONT_URL: "${SHOP1_PUBLIC_URL:-https://inspoactive.com}"
+      INSPO_SEO_LANG: vi
     ports:
       - "3000:80"
     depends_on:
@@ -81,7 +86,12 @@ services:
       context: ./frontend
       args:
         VITE_TENANT_SLUG: "baseline"
+        VITE_STOREFRONT_URL: "${BASELINE_PUBLIC_URL:-https://baselineclub.vn}"
     container_name: inspo-frontend-baseline
+    environment:
+      INSPO_TENANT_SLUG: baseline
+      INSPO_STOREFRONT_URL: "${BASELINE_PUBLIC_URL:-https://baselineclub.vn}"
+      INSPO_SEO_LANG: vi
     ports:
       - "3001:80"
     depends_on:

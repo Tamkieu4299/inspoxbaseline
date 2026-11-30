@@ -26,10 +26,20 @@ services:
     restart: unless-stopped
 
   frontend:
+    build:
+      args:
+        VITE_STOREFRONT_URL: "https://${SHOP1_DOMAIN}"
+    environment:
+      INSPO_STOREFRONT_URL: "https://${SHOP1_DOMAIN}"
     ports: !reset []
     restart: unless-stopped
 
   frontend-baseline:
+    build:
+      args:
+        VITE_STOREFRONT_URL: "https://${BASELINE_DOMAIN}"
+    environment:
+      INSPO_STOREFRONT_URL: "https://${BASELINE_DOMAIN}"
     ports: !reset []
     restart: unless-stopped
 

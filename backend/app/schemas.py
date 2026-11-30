@@ -570,6 +570,13 @@ class HomePopupProductPublic(BaseModel):
     price: float
 
 
+class SiteSeoPublic(BaseModel):
+    title: str
+    description: str | None = None
+    image_url: str | None = None
+    canonical_url: str | None = None
+
+
 class SitePublic(BaseModel):
     site_name: str
     logo_url: str | None = None

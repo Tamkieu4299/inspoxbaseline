@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import { applySiteSeo } from "../seo/meta";
 
 export default function SiteBranding() {
   const { data } = useQuery({ queryKey: ["site"], queryFn: () => api.getSite() });
 
   useEffect(() => {
     if (!data) return;
-    if (data.site_name) document.title = data.site_name;
+    applySiteSeo(data);
     if (data.favicon_url) {
       document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon']").forEach((el) => el.remove());
       const link = document.createElement("link");
