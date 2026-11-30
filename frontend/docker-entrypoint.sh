@@ -6,6 +6,18 @@ TENANT="${INSPO_TENANT_SLUG:-shop1}"
 LANG="${INSPO_SEO_LANG:-vi}"
 FALLBACK_URL="${INSPO_STOREFRONT_URL:-}"
 
+backend_host() {
+  if [ -n "${INSPO_BACKEND_HOST:-}" ]; then
+    printf '%s' "$INSPO_BACKEND_HOST"
+    return
+  fi
+  if [ -n "$FALLBACK_URL" ]; then
+  printf '%s' "$FALLBACK_URL" | sed -E 's#^https?://([^/]+).*#\1#'
+    return
+  fi
+  printf 'localhost'
+}
+
 patch_seo() {
   if [ ! -f "$HTML" ]; then
     return 0
@@ -14,7 +26,8 @@ patch_seo() {
     return 0
   fi
 
-  JSON="$(curl -sf -H "X-Tenant: ${TENANT}" "http://backend:8000/api/site/seo?lang=${LANG}" 2>/dev/null)" || return 0
+  BH="$(backend_host)"
+  JSON="$(curl -sf -H "X-Tenant: ${TENANT}" -H "Host: ${BH}" "http://backend:8000/api/site/seo?lang=${LANG}" 2>/dev/null)" || return 0
 
   TITLE="$(printf '%s' "$JSON" | jq -r '.title // empty')"
   DESC="$(printf '%s' "$JSON" | jq -r '.description // empty')"
@@ -59,8 +72,9 @@ patch_seo() {
 }
 
 # Replace API-driven SEO; keep placeholders if backend is not up yet (build-time defaults remain).
+BH="$(backend_host)"
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-  if curl -sf "http://backend:8000/api/health" >/dev/null 2>&1; then
+  if curl -sf -H "Host: ${BH}" "http://backend:8000/api/health" >/dev/null 2>&1; then
     patch_seo
     break
   fi
