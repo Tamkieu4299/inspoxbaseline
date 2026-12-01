@@ -63,7 +63,7 @@ set_meta_attr() {
   KEY_ESC="$(esc "$2")"
   VAL_ESC="$(esc "$3")"
   sed -i \
-    -e "s|<meta \\(${1}=\"${KEY_ESC}\" content=\"\\)[^\"]*\\(\"\\)|\\1${VAL_ESC}\\2|g" \
+    -e "s|<meta ${1}=\"${KEY_ESC}\" content=\"[^\"]*\"|<meta ${1}=\"${KEY_ESC}\" content=\"${VAL_ESC}\"|g" \
     "$HTML" 2>/dev/null || true
 }
 
