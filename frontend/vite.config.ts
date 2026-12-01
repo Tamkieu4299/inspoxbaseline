@@ -12,9 +12,9 @@ export default defineConfig({
     react(),
     {
       name: "inject-seo-defaults",
-      transformIndexHtml(html, ctx) {
-        // Production: keep __SEO_*__ placeholders for docker-entrypoint.sh (crawler-visible HTML).
-        if (!ctx.server) return html;
+      transformIndexHtml(html) {
+        // Bake per-store defaults at build time so crawlers never see __SEO_*__ placeholders.
+        // Container entrypoint may refresh from /api/site/seo when the backend is up.
         return injectSeoIntoHtml(html, seoDefaults);
       },
     },

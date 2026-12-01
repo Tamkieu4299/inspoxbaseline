@@ -22,6 +22,7 @@ export function applySiteSeo(site: SitePublic, canonicalUrl?: string) {
   document.title = title;
   upsertMeta("name", "description", description);
   upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:site_name", title);
   upsertMeta("property", "og:title", title);
   upsertMeta("property", "og:description", description);
   upsertMeta("property", "og:url", url);

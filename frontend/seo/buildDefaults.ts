@@ -6,17 +6,26 @@ export type SeoDefaults = {
   url: string;
 };
 
+function defaultOgImage(slug: string): string {
+  const fromEnv = (process.env.VITE_DEFAULT_OG_IMAGE || "").trim();
+  if (fromEnv) return fromEnv;
+  if (slug === "baseline") {
+    return "https://media.inspoactive.com/inspo-media/media/abf2252a00344d758bad8262cea55934.png";
+  }
+  return "https://media.inspoactive.com/inspo-media/media/f98e73305af7470e9334e67cc5626121.jpg";
+}
+
 const BASELINE: SeoDefaults = {
   title: "BASELINE CLUB",
   description: "Baseline Club — vợt tennis, pickleball và lifestyle.",
-  image: "",
+  image: defaultOgImage("baseline"),
   url: "https://baselineclub.vn/",
 };
 
 const SHOP1: SeoDefaults = {
   title: "INSPO Active",
   description: "INSPO — activewear and lifestyle storefront.",
-  image: "",
+  image: defaultOgImage("shop1"),
   url: "https://inspoactive.com/",
 };
 
