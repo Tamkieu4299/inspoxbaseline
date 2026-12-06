@@ -69,6 +69,17 @@ USED_PRODUCTS: tuple[dict, ...] = (
         "brand": "head",
         "badge": "USED",
     },
+    {
+        "slug": "babolat-pure-aero-nadal-used",
+        "folder": "usedrackets/aeronadal",
+        "name": "BABOLAT PURE AERO RAFA (NADAL)",
+        "name_vi": "BABOLAT PURE AERO RAFA (NADAL)",
+        "subtitle": "PRE-OWNED",
+        "subtitle_vi": "ĐÃ QUA SỬ DỤNG",
+        "price": 4_200_000,
+        "brand": "babolat",
+        "badge": "USED",
+    },
 )
 
 BABOLAT_CUSTOM = {

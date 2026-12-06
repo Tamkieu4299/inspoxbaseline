@@ -179,6 +179,7 @@ class ProductBase(BaseModel):
     description: str | None = None
     description_vi: str | None = None
     price: float = 0.0
+    retail_price_exact: bool = False
     category_id: int | None = None
     collection_id: int | None = None
     badge: str | None = None
@@ -200,10 +201,18 @@ class ProductIn(ProductBase):
     images: list[ProductImageIn] = Field(default_factory=list)
     category_ids: list[int] = Field(default_factory=list)
 
+    @field_validator("category_id", "collection_id", mode="before")
+    @classmethod
+    def _optional_fk_not_empty_str(cls, v: object) -> object:
+        if v is None or v == "":
+            return None
+        if isinstance(v, str) and not str(v).strip():
+            return None
+        return v
+
 
 class ProductOut(ProductBase, ORMModel):
     id: int
-    retail_price_exact: bool = False
     created_at: datetime
     images: list[ProductImageOut] = Field(default_factory=list)
     complement_products: list[ProductComplementOut] = Field(default_factory=list)

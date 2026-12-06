@@ -163,6 +163,7 @@ def _migrate_existing(db, tenant_id: int):
     db.commit()
     _add_column_if_missing(db, "products", "brand", "VARCHAR(80)")
     _add_column_if_missing(db, "products", "list_order", "INTEGER DEFAULT 0")
+    _add_column_if_missing(db, "products", "retail_price_exact", "BOOLEAN DEFAULT 0")
     db.execute(text("UPDATE products SET list_order=0 WHERE list_order IS NULL"))
     db.commit()
     _add_column_if_missing(db, "shop_quizzes", "dimensions", "JSON")

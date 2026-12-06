@@ -21,6 +21,7 @@ BASELINE_NAV_ORDER: dict[str, int] = {
     "accessories": 90,
     "tennis-strings": 10,
     "overgrips": 20,
+    "tennis-bags": 30,
 }
 
 

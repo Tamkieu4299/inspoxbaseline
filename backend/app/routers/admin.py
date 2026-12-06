@@ -102,7 +102,10 @@ def _apply_product(db: Session, product: Product | None, payload: ProductIn, ten
         slug = data.get("slug") or (product.slug if product else None)
         pid = product.id if product else None
         data["price"] = apply_retail_price_on_save(
-            data["price"], product_id=pid, slug=slug
+            data["price"],
+            product_id=pid,
+            slug=slug,
+            retail_price_exact=bool(data.get("retail_price_exact")),
         )
     data["complements"] = normalize_complement_links(data.get("complements"))
     data["sizes"] = normalize_product_sizes(data.get("sizes"))

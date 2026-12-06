@@ -29,3 +29,10 @@ def retail_price_is_exact(product_id: int | None, slug: str | None = None) -> bo
         return True
     s = (slug or "").strip()
     return bool(s and s in PHYSICAL_STOCK_SLUG_RETAIL)
+
+
+def product_retail_price_is_exact(product) -> bool:
+    """Stored per-product flag or legacy in-store racket list."""
+    if getattr(product, "retail_price_exact", False):
+        return True
+    return retail_price_is_exact(getattr(product, "id", None), getattr(product, "slug", None))

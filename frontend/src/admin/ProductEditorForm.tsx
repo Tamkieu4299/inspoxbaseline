@@ -268,12 +268,19 @@ export function ProductEditorForm({
                       locale
                     ),
                   })}
-                  {draft.retail_price_exact ? (
-                    <span className="text-secondary text-xs mt-0.5 block font-body">
-                      {t("admin.priceExactRetailHint")}
-                    </span>
-                  ) : null}
                 </p>
+                <label className="mt-2 flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1 rounded accent-primary"
+                    checked={draft.retail_price_exact}
+                    onChange={(e) => set("retail_price_exact", e.target.checked)}
+                  />
+                  <span className="font-body text-xs text-secondary">
+                    {t("admin.priceExactRetailLabel")}
+                    <span className="block mt-0.5">{t("admin.priceExactRetailHint")}</span>
+                  </span>
+                </label>
               </Field>
               <CategoryChipField
                 categories={categories}

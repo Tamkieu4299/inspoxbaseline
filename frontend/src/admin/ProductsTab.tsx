@@ -15,6 +15,7 @@ import {
   skuFromSlug,
   viCompleteness,
   type ProductDraft,
+  productDraftToApiBody,
 } from "./productDraft";
 import { useLanguage } from "../i18n";
 import { formatMoney } from "../money";
@@ -143,7 +144,10 @@ export default function ProductsTab() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (d: ProductDraft) => (d.id ? adminApi.updateProduct(d.id, d) : adminApi.createProduct(d)),
+    mutationFn: (d: ProductDraft) => {
+      const body = productDraftToApiBody(d);
+      return d.id ? adminApi.updateProduct(d.id, body) : adminApi.createProduct(body);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["collections"] });
@@ -160,7 +164,8 @@ export default function ProductsTab() {
   });
 
   const archiveMutation = useMutation({
-    mutationFn: async (p: Product) => adminApi.updateProduct(p.id, { ...productToDraft(p), is_active: false }),
+    mutationFn: async (p: Product) =>
+      adminApi.updateProduct(p.id, productDraftToApiBody({ ...productToDraft(p), is_active: false })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
   });
 

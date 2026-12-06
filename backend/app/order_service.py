@@ -203,7 +203,12 @@ def create_order(
         if not image_url and product.images:
             first = next((i for i in product.images if i.enabled and i.url), None)
             image_url = first.url if first else None
-        unit = storefront_unit_price(product.price, product_id=product.id, slug=product.slug)
+        unit = storefront_unit_price(
+            product.price,
+            product_id=product.id,
+            slug=product.slug,
+            retail_price_exact=bool(getattr(product, "retail_price_exact", False)),
+        )
         line_total = unit * qty
         subtotal += line_total
         db.add(

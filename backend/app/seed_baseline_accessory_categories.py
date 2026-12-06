@@ -18,6 +18,7 @@ from .seed import _add_column_if_missing
 ACCESSORIES_SLUG = "accessories"
 STRINGS_SLUG = "tennis-strings"
 OVERGRIPS_SLUG = "overgrips"
+BAGS_SLUG = "tennis-bags"
 
 
 def _ensure_schema(db) -> None:
@@ -58,8 +59,16 @@ def restructure(*, tenant_slug: str = "baseline", dry_run: bool = False) -> None
             name_vi="Overgrip",
             parent_id=accessories.id,
         )
+        bags = _get_or_create_category(
+            db,
+            tenant.id,
+            BAGS_SLUG,
+            "TENNIS BAGS",
+            name_vi="Túi vợt tennis",
+            parent_id=accessories.id,
+        )
 
-        moved_strings = moved_overgrips = 0
+        moved_strings = moved_overgrips = moved_bags = 0
         products = db.scalars(select(Product).where(Product.tenant_id == tenant.id)).all()
         for p in products:
             target: Category | None = None
@@ -67,6 +76,8 @@ def restructure(*, tenant_slug: str = "baseline", dry_run: bool = False) -> None
                 target = strings
             elif p.slug == "baseline-overgrips" or p.slug.startswith("baseline-overgrip"):
                 target = overgrips
+            elif p.slug == "head-tour-bag-l-pick-your-color" or "tour-bag" in p.slug:
+                target = bags
             elif p.category_id == accessories.id and p.slug.startswith("gs-"):
                 target = strings
 
@@ -82,20 +93,25 @@ def restructure(*, tenant_slug: str = "baseline", dry_run: bool = False) -> None
                     moved_strings += 1
                 elif target.slug == OVERGRIPS_SLUG:
                     moved_overgrips += 1
+                elif target.slug == BAGS_SLUG:
+                    moved_bags += 1
 
         if dry_run:
             print(
                 f"Dry run: accessories={accessories.slug}, strings={strings.slug}, "
-                f"overgrips={overgrips.slug}; would move {moved_strings} string(s), "
-                f"{moved_overgrips} overgrip product(s)."
+                f"overgrips={overgrips.slug}, bags={bags.slug}; would move {moved_strings} string(s), "
+                f"{moved_overgrips} overgrip product(s), {moved_bags} bag product(s)."
             )
             return
 
         db.commit()
+        if bags.nav_order == 0:
+            bags.nav_order = 30
         print(
             f"Accessory categories on '{tenant_slug}': Phụ kiện → "
-            f"Dây vợt tennis ({strings.id}), Overgrip ({overgrips.id}). "
-            f"Moved {moved_strings} string product(s), {moved_overgrips} overgrip product(s)."
+            f"Dây vợt tennis ({strings.id}), Overgrip ({overgrips.id}), Túi vợt ({bags.id}). "
+            f"Moved {moved_strings} string product(s), {moved_overgrips} overgrip product(s), "
+            f"{moved_bags} bag product(s)."
         )
     finally:
         db.close()

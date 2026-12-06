@@ -24,6 +24,23 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
+/** FastAPI rejects "" for optional int FKs (e.g. collection_id). */
+export function sanitizeAdminProductBody(body: unknown): unknown {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const o = { ...(body as Record<string, unknown>) };
+  for (const key of ["collection_id", "category_id"] as const) {
+    const v = o[key];
+    if (v === "" || v === undefined || v === null) {
+      o[key] = null;
+      continue;
+    }
+    if (typeof v === "string" && !v.trim()) {
+      o[key] = null;
+    }
+  }
+  return o;
+}
+
 const langQ = (lang?: string) => (lang ? `lang=${encodeURIComponent(lang)}` : "");
 
 function tenantFromIpPort(host: string, port: string): string | null {
@@ -254,13 +271,13 @@ export const adminApi = {
     request<Product>(`/api/admin/products`, {
       method: "POST",
       headers: adminHeaders(),
-      body: JSON.stringify(body),
+      body: JSON.stringify(sanitizeAdminProductBody(body)),
     }),
   updateProduct: (id: number, body: unknown) =>
     request<Product>(`/api/admin/products/${id}`, {
       method: "PUT",
       headers: adminHeaders(),
-      body: JSON.stringify(body),
+      body: JSON.stringify(sanitizeAdminProductBody(body)),
     }),
   deleteProduct: (id: number) =>
     request(`/api/admin/products/${id}`, { method: "DELETE", headers: adminHeaders() }),

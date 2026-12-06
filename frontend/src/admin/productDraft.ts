@@ -11,7 +11,7 @@ export interface ProductDraft {
   description: string;
   description_vi: string;
   price: number;
-  retail_price_exact?: boolean;
+  retail_price_exact: boolean;
   category_id: number | "";
   category_ids: number[];
   collection_id: number | "";
@@ -42,6 +42,7 @@ export function blankProductDraft(): ProductDraft {
     description: "",
     description_vi: "",
     price: 0,
+    retail_price_exact: false,
     category_id: "",
     category_ids: [],
     collection_id: "",
@@ -72,7 +73,7 @@ export function productToDraft(p: Product): ProductDraft {
     description: p.description || "",
     description_vi: p.description_vi || "",
     price: p.price,
-    retail_price_exact: p.retail_price_exact,
+    retail_price_exact: Boolean(p.retail_price_exact),
     category_id: p.category_id ?? "",
     category_ids:
       p.categories?.map((c) => c.id) ?? (p.category_id != null ? [p.category_id] : []),
@@ -126,6 +127,25 @@ export function productToDraft(p: Product): ProductDraft {
 export function skuFromSlug(slug: string): string {
   const core = slug.replace(/[^a-z0-9-]/gi, "-").toUpperCase().replace(/-+/g, "-");
   return `APX-${core.slice(0, 24)}`;
+}
+
+/** Admin API expects null for optional FKs, not empty string from form state. */
+export type AdminProductWriteBody = Omit<ProductDraft, "category_id" | "collection_id" | "badge" | "id"> & {
+  id?: number;
+  category_id: number | null;
+  collection_id: number | null;
+  badge: string | null;
+};
+
+export function productDraftToApiBody(d: ProductDraft): AdminProductWriteBody {
+  const { id, category_id, collection_id, badge, ...rest } = d;
+  return {
+    ...rest,
+    ...(id != null ? { id } : {}),
+    category_id: category_id === "" ? null : category_id,
+    collection_id: collection_id === "" ? null : collection_id,
+    badge: badge.trim() ? badge : null,
+  };
 }
 
 /** Storefront visibility only — merchandising badges are shown separately. */

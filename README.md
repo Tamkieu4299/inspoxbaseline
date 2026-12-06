@@ -9,6 +9,14 @@ designs in `designs/v1` and the [product brief](docs/product_briefs.md).
 - **Pages:** Homepage, Collection listing, Product detail, Brand Experience, and a content Admin
 - **Admin CMS:** configure products, collections, media, homepage content, and brand editorial content
 
+## Tests
+
+```bash
+bash scripts/run-tests.sh
+```
+
+See [docs/testing.md](docs/testing.md) for what is covered and how to add cases.
+
 ## Quick start (Docker)
 
 ```bash
