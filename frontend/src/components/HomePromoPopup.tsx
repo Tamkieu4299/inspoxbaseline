@@ -13,10 +13,12 @@ type Props = {
 export default function HomePromoPopup({ site, onDismiss }: Props) {
   const { lang, t } = useLanguage();
   const products = site.home_popup_products || [];
-  const promoPrice = site.home_popup_price ?? products[0]?.price;
+  const locale = lang === "vi" ? "vi-VN" : "en-US";
+  const currency = site.currency_code || "VND";
+  const flatPromoPrice = site.home_popup_price ?? null;
   const listHref =
-    promoPrice != null
-      ? `/products?price_exact=${encodeURIComponent(String(promoPrice))}`
+    flatPromoPrice != null
+      ? `/products?price_exact=${encodeURIComponent(String(flatPromoPrice))}`
       : "/products";
 
   useEffect(() => {
@@ -56,14 +58,17 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
               {site.site_name}
             </p>
             <p className="font-label text-[10px] tracking-[0.5em] uppercase text-[#0B241E]/60 mt-1">EST. 2026</p>
+            <p className="font-label text-[9px] sm:text-[10px] tracking-[0.35em] uppercase text-[#0B241E]/55 mt-3">
+              {t("home.promo.websiteOnly")}
+            </p>
             <div className="mt-4 bg-[#0B241E] py-3 px-4 inline-block w-full max-w-md mx-auto">
               <h2 className="font-headline text-2xl sm:text-4xl uppercase tracking-tight">
-                <span className="text-[#F5F3E9]">BLACK </span>
-                <span className="text-[#D4FF3B]">FRIDAY</span>
+                <span className="text-[#F5F3E9]">{t("home.promo.titlePrimary")} </span>
+                <span className="text-[#D4FF3B]">{t("home.promo.titleAccent")}</span>
               </h2>
             </div>
-            <p className="font-label text-label-caps text-xs sm:text-sm uppercase mt-4 text-[#0B241E]/90">
-              {t("home.promo.websiteOnly")}
+            <p className="font-headline text-sm sm:text-base uppercase tracking-[0.2em] mt-4 text-[#0B241E]/90">
+              {t("home.promo.seriesLine")}
             </p>
           </header>
 
@@ -85,21 +90,30 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
                     />
                   ) : null}
                 </div>
-                <p className="font-label text-[9px] sm:text-[10px] uppercase tracking-wider text-[#0B241E]/70 line-clamp-2">
+                <p className="font-label text-[9px] sm:text-[10px] uppercase tracking-wider text-[#0B241E]/80 line-clamp-2 mb-2">
                   {p.label || p.name}
                 </p>
+                {flatPromoPrice == null ? (
+                  <ProductPriceBlock
+                    price={p.price}
+                    compareAt={p.compare_at_price}
+                    currency={currency}
+                    locale={locale}
+                    saleLabel={t("home.promo.salePrice")}
+                  />
+                ) : null}
               </Link>
             ))}
           </div>
 
-          {promoPrice != null && (
+          {flatPromoPrice != null ? (
             <div className="home-promo-stagger bg-[#D4FF3B] flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 mb-4">
               <span className="font-headline text-lg sm:text-xl uppercase text-[#0B241E]">{t("home.promo.flatPrice")}</span>
               <span className="font-headline text-xl sm:text-3xl text-[#0B241E] tabular-nums">
-                {formatMoney(promoPrice, site.currency_code || "VND", lang === "vi" ? "vi-VN" : "en-US")}
+                {formatMoney(flatPromoPrice, currency, locale)}
               </span>
             </div>
-          )}
+          ) : null}
 
           <div className="flex flex-col sm:flex-row gap-3 home-promo-stagger" style={{ animationDelay: "0.4s" }}>
             <Link
@@ -107,7 +121,7 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
               onClick={onDismiss}
               className="flex-1 text-center font-headline text-sm sm:text-base uppercase py-3 px-4 bg-[#0B241E] text-[#D4FF3B] hover:bg-[#163d32] transition-colors"
             >
-              {t("home.promo.viewAll")}
+              {flatPromoPrice != null ? t("home.promo.viewAll") : t("home.promo.shopNow")}
             </Link>
           </div>
         </div>
@@ -130,6 +144,34 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
         .home-promo-panel { animation: home-promo-panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .home-promo-stagger { animation: home-promo-stagger-in 0.5s ease-out both; }
       `}</style>
+    </div>
+  );
+}
+
+function ProductPriceBlock({
+  price,
+  compareAt,
+  currency,
+  locale,
+  saleLabel,
+}: {
+  price: number;
+  compareAt?: number | null;
+  currency: string;
+  locale: string;
+  saleLabel: string;
+}) {
+  return (
+    <div className="w-full mt-auto space-y-1">
+      {compareAt != null && compareAt > price ? (
+        <p className="font-body text-[11px] sm:text-xs text-[#0B241E]/50 line-through tabular-nums">
+          {formatMoney(compareAt, currency, locale)}
+        </p>
+      ) : null}
+      <div className="bg-[#0B241E] py-2 px-2">
+        <p className="font-label text-[8px] uppercase tracking-wider text-[#D4FF3B]/90">{saleLabel}</p>
+        <p className="font-headline text-sm sm:text-base text-[#F5F3E9] tabular-nums">{formatMoney(price, currency, locale)}</p>
+      </div>
     </div>
   );
 }

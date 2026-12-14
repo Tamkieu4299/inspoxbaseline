@@ -1109,6 +1109,7 @@ def _resolve_home_popup_products(
         return []
     slugs: list[str] = []
     labels: dict[str, str] = {}
+    compare_prices: dict[str, float] = {}
     for raw in items:
         if isinstance(raw, str) and raw.strip():
             slugs.append(raw.strip())
@@ -1120,6 +1121,13 @@ def _resolve_home_popup_products(
             label = raw.get("label")
             if label:
                 labels[slug] = str(label).strip()
+            for key in ("compare_at_price", "list_price"):
+                if key in raw and raw[key] not in (None, ""):
+                    try:
+                        compare_prices[slug] = float(raw[key])
+                    except (TypeError, ValueError):
+                        pass
+                    break
     if not slugs:
         return []
     rows = db.execute(
@@ -1143,13 +1151,18 @@ def _resolve_home_popup_products(
             if img.enabled and img.url:
                 image_url = img.url
                 break
+        sale = float(product.price or 0)
+        compare = compare_prices.get(slug)
+        if compare is not None and compare <= sale:
+            compare = None
         out.append(
             HomePopupProductPublic(
                 slug=product.slug,
                 name=name,
                 label=labels.get(slug),
                 image_url=image_url,
-                price=float(product.price or 0),
+                price=sale,
+                compare_at_price=compare,
             )
         )
     return out

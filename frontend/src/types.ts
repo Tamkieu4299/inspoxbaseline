@@ -554,6 +554,7 @@ export interface HomePopupProductPublic {
   label?: string | null;
   image_url?: string | null;
   price: number;
+  compare_at_price?: number | null;
 }
 
 export interface AuctionBidPublic {

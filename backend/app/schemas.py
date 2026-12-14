@@ -577,6 +577,7 @@ class HomePopupProductPublic(BaseModel):
     label: str | None = None
     image_url: str | None = None
     price: float
+    compare_at_price: float | None = None
 
 
 class SiteSeoPublic(BaseModel):
