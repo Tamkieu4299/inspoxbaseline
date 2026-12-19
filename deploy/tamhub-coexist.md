@@ -15,6 +15,14 @@ Two **inspo** tenants (`shop1`, `baseline`) map to two **TamHub** ecommerce tena
 docker network create inspo-tamhub
 ```
 
+If **another service** on the VPS already publishes **host port 8000** (e.g. tenniscomm), set in `~/inspo/.env`:
+
+```bash
+INSPO_API_PUBLISH_PORT=8001
+```
+
+TamHub still reaches Inspo at `http://inspo-backend:8000` on the `inspo-tamhub` Docker network; only the **host** mapping changes (`8001` for manual curls from the VPS).
+
 ## 2. inspo stack (unchanged flow)
 
 ```bash

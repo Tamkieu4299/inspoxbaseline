@@ -57,7 +57,8 @@ services:
       INSPO_CATALOG_SYNC_SECRET: ${INSPO_CATALOG_SYNC_SECRET:-}
       TAMHUB_SYNC_TENANTS: ${TAMHUB_SYNC_TENANTS:-shop1,baseline}
     ports:
-      - "8000:8000"
+      # Host port: default 8000; set INSPO_API_PUBLISH_PORT=8001 if another app (e.g. tenniscomm) uses 8000.
+      - "${INSPO_API_PUBLISH_PORT:-8000}:8000"
     volumes:
       - backend-data:/data
       - ./BaselineClub:/app/BaselineClub:ro
