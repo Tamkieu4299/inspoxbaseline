@@ -5,9 +5,30 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from .config import settings
 from .database import SessionLocal
 from .models import Category, Order, Product, Tenant
 from .product_sizes import normalize_product_sizes, size_option_names
+
+
+def _public_image_url(url: str) -> str:
+    """TamHub/browser must load CDN URLs, not dead :3000 storefront proxy hosts."""
+    if not url or not url.strip():
+        return url
+    raw = url.strip()
+    base = settings.public_base_url.rstrip("/")
+    bucket = settings.MINIO_BUCKET
+    if raw.startswith(f"{base}/"):
+        return raw
+    marker = f"/{bucket}/"
+    if marker in raw:
+        path = raw[raw.index(marker) + 1 :]
+        return f"{base}/{path}"
+    legacy = "/inspo-media/"
+    if legacy in raw:
+        suffix = raw.split(legacy, 1)[1].lstrip("/")
+        return f"{base}/{bucket}/{suffix}"
+    return raw
 
 
 def _category_row(c: Category) -> dict:
@@ -31,7 +52,7 @@ def _product_row(p: Product) -> dict:
     images = []
     for img in sorted(p.images or [], key=lambda i: i.position):
         if img.enabled and img.url:
-            images.append({"url": img.url, "alt": img.alt})
+            images.append({"url": _public_image_url(img.url), "alt": img.alt})
     cat_slugs = []
     if p.category:
         cat_slugs.append(p.category.slug)
