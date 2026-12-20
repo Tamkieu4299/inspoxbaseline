@@ -50,8 +50,15 @@ function tenantFromIpPort(host: string, port: string): string | null {
   return null;
 }
 
+const HOST_TENANT: Record<string, string> = {
+  "baselineclub.vn": "baseline",
+  "www.baselineclub.vn": "baseline",
+};
+
 export const tenantSlug = (): string => {
   const host = (window.location.hostname || "").trim();
+  const mapped = HOST_TENANT[host.toLowerCase()];
+  if (mapped) return mapped;
   const port = (window.location.port || "").trim();
   const fromIp = tenantFromIpPort(host, port);
   if (fromIp) return fromIp;
@@ -100,7 +107,21 @@ export const api = {
   getMedia: () => request<Media[]>("/api/media"),
   getPages: (lang?: string) => request<PageNav[]>(`/api/pages?${langQ(lang)}`),
   getPage: (slug: string, lang?: string) => request<Page>(`/api/pages/${slug}?${langQ(lang)}`),
-  getBlogPosts: (lang?: string) => request<BlogPost[]>(`/api/blog-posts?${langQ(lang)}`),
+  getBlogPosts: (
+    lang?: string,
+    params?: { q?: string; category?: string; product_slug?: string },
+  ) => {
+    const qs = new URLSearchParams();
+    const lq = langQ(lang);
+    if (lq) lq.split("&").forEach((p) => {
+      const [k, v] = p.split("=");
+      if (k) qs.set(k, v || "");
+    });
+    if (params?.q) qs.set("q", params.q);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.product_slug) qs.set("product_slug", params.product_slug);
+    return request<BlogPost[]>(`/api/blog-posts?${qs.toString()}`);
+  },
   getBlogPost: (slug: string, lang?: string) =>
     request<BlogPost>(`/api/blog-posts/${slug}?${langQ(lang)}`),
   getSite: (lang?: string) => request<SitePublic>(`/api/site?${langQ(lang)}`),

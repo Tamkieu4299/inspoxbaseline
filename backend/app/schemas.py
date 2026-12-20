@@ -423,6 +423,9 @@ class BlogPostBase(BaseModel):
     hero_text_color: str = "#1c1917"
     gradient: bool = True
     content: list[Any] = Field(default_factory=list)
+    learning_category: str | None = None
+    learning_category_vi: str | None = None
+    product_slugs: list[str] = Field(default_factory=list)
     is_active: bool = True
     published_at: datetime | None = None
 

@@ -50,6 +50,8 @@ export default function App() {
                     <Route path="/pages/:slug" element={<PageView />} />
                     <Route path="/blogs" element={<BlogsPage />} />
                     <Route path="/blogs/:slug" element={<BlogPostPage />} />
+                    <Route path="/learning-center" element={<BlogsPage />} />
+                    <Route path="/learning-center/:slug" element={<BlogPostPage />} />
                     <Route path="/quizzes/:slug" element={<QuizRunner />} />
                     <Route path="/auctions" element={<AuctionsList />} />
                     <Route path="/auctions/:slug" element={<AuctionDetail />} />

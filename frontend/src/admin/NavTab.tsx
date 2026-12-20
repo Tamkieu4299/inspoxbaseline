@@ -23,10 +23,19 @@ function navTypeKey(type: NavItem["type"]): string {
       return "admin.navTypeQuiz";
     case "auctions":
       return "admin.navTypeAuctions";
+    case "learn_hub":
+      return "admin.navTypeLearnHub";
   }
 }
 
-const STATIC_TYPES: NavItem["type"][] = ["home", "new_arrivals", "collections", "categories", "brand"];
+const STATIC_TYPES: NavItem["type"][] = [
+  "home",
+  "new_arrivals",
+  "collections",
+  "categories",
+  "brand",
+  "learn_hub",
+];
 
 export default function NavTab() {
   const queryClient = useQueryClient();
@@ -61,6 +70,7 @@ export default function NavTab() {
       return quiz ? quiz.nav_label || quiz.title : item.ref || "?";
     }
     if (item.type === "auctions") return t("nav.auctions");
+    if (item.type === "learn_hub") return t("nav.learnHub");
     return t(navTypeKey(item.type));
   }
 
@@ -197,7 +207,9 @@ export default function NavTab() {
                       ? "admin.navAddNewArrivals"
                       : type === "brand"
                         ? "admin.navAddBrand"
-                        : "admin.navAddCategories"
+                        : type === "learn_hub"
+                          ? "admin.navAddLearnHub"
+                          : "admin.navAddCategories"
               )}
             </button>
           ))}

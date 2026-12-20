@@ -419,13 +419,25 @@ export interface BlogPost {
   hero_text_color?: string | null;
   gradient?: boolean;
   content: { type: string; data: Record<string, any> }[];
+  learning_category?: string | null;
+  learning_category_vi?: string | null;
+  product_slugs?: string[];
   is_active: boolean;
   published_at?: string | null;
   created_at: string;
 }
 
 export interface NavItem {
-  type: "home" | "collections" | "new_arrivals" | "brand" | "categories" | "page" | "quiz" | "auctions";
+  type:
+    | "home"
+    | "collections"
+    | "new_arrivals"
+    | "brand"
+    | "categories"
+    | "page"
+    | "quiz"
+    | "auctions"
+    | "learn_hub";
   ref?: string | null;
   enabled: boolean;
 }

@@ -4,6 +4,7 @@ import Icon from "./Icon";
 import { useLanguage } from "../i18n";
 import type { CategoryMenuNode } from "../categoryNav";
 import MobileCategoryMenu from "./MobileCategoryMenu";
+import NavFlyoutMenu from "./NavFlyoutMenu";
 import { AuctionLiveDot } from "./AuctionLiveBadge";
 
 export interface MobileNavLink {
@@ -11,6 +12,7 @@ export interface MobileNavLink {
   label: string;
   to: string;
   categoryTree?: CategoryMenuNode[];
+  menuLinks?: { key: string; label: string; to: string; livePulse?: boolean }[];
   livePulse?: boolean;
 }
 
@@ -75,7 +77,26 @@ export default function MobileNav({
         </div>
         <nav className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
           {links.map((link) =>
-            link.categoryTree && link.categoryTree.length > 0 ? (
+            link.menuLinks && link.menuLinks.length > 0 ? (
+              <div key={link.key} className="border-b border-outline-variant/60">
+                <button
+                  type="button"
+                  onClick={() => setExpanded((k) => (k === link.key ? null : link.key))}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-3.5 font-label text-label-caps text-left text-primary uppercase"
+                >
+                  {link.label}
+                  <Icon
+                    name={expanded === link.key ? "expand_less" : "expand_more"}
+                    className="text-[22px] shrink-0"
+                  />
+                </button>
+                {expanded === link.key ? (
+                  <div className="pl-2 pb-2 [&_ul]:min-w-0 [&_a]:text-sm [&_a]:py-2.5">
+                    <NavFlyoutMenu links={link.menuLinks} />
+                  </div>
+                ) : null}
+              </div>
+            ) : link.categoryTree && link.categoryTree.length > 0 ? (
               <div key={link.key} className="border-b border-outline-variant/60">
                 <button
                   type="button"

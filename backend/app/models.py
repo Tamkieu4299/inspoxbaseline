@@ -342,6 +342,9 @@ class BlogPost(Base, TimestampMixin):
     hero_text_color: Mapped[str] = mapped_column(String(20), default="#1c1917")
     gradient: Mapped[bool] = mapped_column(Boolean, default=True)
     content: Mapped[list] = mapped_column(JSON, default=list)
+    learning_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    learning_category_vi: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    product_slugs: Mapped[list] = mapped_column(JSON, default=list)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

@@ -10,6 +10,7 @@ import { useCart } from "../cart/CartContext";
 import { categoryMenuTree } from "../categoryNav";
 import type { CategoryMenuNode } from "../categoryNav";
 import CategoryFlyoutMenu from "./CategoryFlyoutMenu";
+import NavFlyoutMenu, { type NavFlyoutLink } from "./NavFlyoutMenu";
 import type { NavItem } from "../types";
 import { AuctionLiveDot } from "./AuctionLiveBadge";
 
@@ -18,6 +19,7 @@ interface BuiltLink {
   label: string;
   to: string;
   categoryTree?: CategoryMenuNode[];
+  menuLinks?: NavFlyoutLink[];
   livePulse?: boolean;
 }
 
@@ -26,6 +28,30 @@ function isCategoryView(pathname: string, search: string): boolean {
     pathname === "/products" &&
     Boolean(new URLSearchParams(search).get("category"))
   );
+}
+
+function isLearnHubPath(pathname: string): boolean {
+  return (
+    pathname === "/learning-center" ||
+    pathname.startsWith("/learning-center/") ||
+    pathname.startsWith("/blogs") ||
+    pathname.startsWith("/quizzes/") ||
+    pathname.startsWith("/auctions")
+  );
+}
+
+const LEARN_HUB_COLLAPSED_TYPES = new Set<NavItem["type"]>(["auctions"]);
+
+function normalizeNavItems(items: NavItem[]): NavItem[] {
+  const hasHub = items.some((i) => i.type === "learn_hub" && i.enabled !== false);
+  if (!hasHub) return items;
+  return items.filter((i) => {
+    if (!i.enabled) return true;
+    if (LEARN_HUB_COLLAPSED_TYPES.has(i.type)) return false;
+    if (i.type === "page" && i.ref === "blogs") return false;
+    if (i.type === "quiz" && (i.ref === "racquet-finder" || !i.ref)) return false;
+    return true;
+  });
 }
 
 export default function Navbar() {
@@ -85,7 +111,7 @@ export default function Navbar() {
         return {
           key: `page:${page.slug}`,
           label: page.nav_label || page.title,
-          to: page.slug === "blogs" ? "/blogs" : `/pages/${page.slug}`,
+          to: page.slug === "blogs" ? "/learning-center" : `/pages/${page.slug}`,
         };
       }
       case "quiz": {
@@ -105,6 +131,41 @@ export default function Navbar() {
           to: "/auctions",
           livePulse: hasLiveAuctions,
         };
+      case "learn_hub": {
+        const menuLinks: NavFlyoutLink[] = [];
+        const blogs = pageBySlug.get("blogs");
+        if (blogs) {
+          menuLinks.push({
+            key: "learning",
+            label: blogs.nav_label || blogs.title || t("nav.learnHubLearning"),
+            to: "/learning-center",
+          });
+        }
+        const finder = quizBySlug.get("racquet-finder") || [...quizBySlug.values()][0];
+        if (finder) {
+          menuLinks.push({
+            key: `quiz:${finder.slug}`,
+            label: finder.nav_label || finder.title,
+            to: `/quizzes/${finder.slug}`,
+          });
+        }
+        if (site?.bidding_enabled) {
+          menuLinks.push({
+            key: "auctions",
+            label: t("nav.auctions"),
+            to: "/auctions",
+            livePulse: hasLiveAuctions,
+          });
+        }
+        if (menuLinks.length === 0) return null;
+        return {
+          key: "learn_hub",
+          label: t("nav.learnHub"),
+          to: menuLinks[0].to,
+          menuLinks,
+          livePulse: menuLinks.some((m) => m.livePulse),
+        };
+      }
       default:
         return null;
     }
@@ -112,21 +173,24 @@ export default function Navbar() {
 
   let links: BuiltLink[] = [];
   const configured = (site?.nav_items || []).filter((i) => i.enabled);
-  if (configured.length > 0) {
-    links = configured
-      .map(buildItem)
-      .filter((l): l is BuiltLink => l !== null);
-  } else {
-    const fallback: NavItem[] = [
-      { type: "home", enabled: true },
-      ...(pages || []).map((p) => ({ type: "page" as const, ref: p.slug, enabled: true })),
-      { type: "new_arrivals", enabled: true },
-      { type: "collections", enabled: true },
-      { type: "categories", enabled: true },
-      { type: "brand", enabled: true },
-    ];
-    links = fallback.map(buildItem).filter((l): l is BuiltLink => l !== null);
+  const navItems: NavItem[] =
+    configured.length > 0
+      ? [...configured]
+      : [
+          { type: "home", enabled: true },
+          ...(pages || []).map((p) => ({ type: "page" as const, ref: p.slug, enabled: true })),
+          { type: "new_arrivals", enabled: true },
+          { type: "collections", enabled: true },
+          { type: "categories", enabled: true },
+          { type: "brand", enabled: true },
+        ];
+  const hasLearnHub = navItems.some((i) => i.type === "learn_hub" && i.enabled);
+  if (!hasLearnHub && pageBySlug.has("blogs")) {
+    navItems.push({ type: "learn_hub", enabled: true });
   }
+  links = normalizeNavItems(navItems)
+    .map(buildItem)
+    .filter((l): l is BuiltLink => l !== null);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `font-label text-label-caps uppercase px-3 py-2 transition-all duration-150 ${
@@ -177,28 +241,55 @@ export default function Navbar() {
           <Icon name={mobileNavOpen ? "close" : "menu"} className="text-[26px]" />
         </button>
         <nav className="hidden lg:flex space-x-4 xl:space-x-6 items-center min-w-0">
-          {links.map((link) =>
-            link.categoryTree && link.categoryTree.length > 0 ? (
-              <div key={link.key} className="relative group">
-                <NavLink
-                  to={link.to}
-                  className={() => `${linkClass({ isActive: categoriesActive })} flex items-center gap-1`}
-                >
-                  {link.label} <Icon name="expand_more" className="text-[16px] leading-none" />
-                </NavLink>
-                <div className="absolute left-0 top-full pt-2 hidden group-hover:block z-50">
-                  <div className="bg-surface-container-lowest border border-outline-variant shadow-lg">
-                    <CategoryFlyoutMenu nodes={link.categoryTree} />
+          {links.map((link) => {
+            if (link.menuLinks && link.menuLinks.length > 0) {
+              return (
+                <div key={link.key} className="relative group">
+                  <NavLink
+                    to={link.to}
+                    className={() =>
+                      `${linkClass({ isActive: isLearnHubPath(location.pathname) })} flex items-center gap-1`
+                    }
+                  >
+                    {link.livePulse ? <AuctionLiveDot /> : null}
+                    {link.label} <Icon name="expand_more" className="text-[16px] leading-none" />
+                  </NavLink>
+                  <div className="absolute left-0 top-full pt-2 hidden group-hover:block z-50">
+                    <div className="bg-surface-container-lowest border border-outline-variant shadow-lg">
+                      <NavFlyoutMenu links={link.menuLinks} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
+              );
+            }
+            if (link.categoryTree && link.categoryTree.length > 0) {
+              return (
+                <div key={link.key} className="relative group">
+                  <NavLink
+                    to={link.to}
+                    className={() => `${linkClass({ isActive: categoriesActive })} flex items-center gap-1`}
+                  >
+                    {link.label} <Icon name="expand_more" className="text-[16px] leading-none" />
+                  </NavLink>
+                  <div className="absolute left-0 top-full pt-2 hidden group-hover:block z-50">
+                    <div className="bg-surface-container-lowest border border-outline-variant shadow-lg">
+                      <CategoryFlyoutMenu nodes={link.categoryTree} />
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            return (
               <NavLink
                 key={link.key}
                 to={link.to}
                 className={() =>
                   `${linkClass({
-                    isActive: link.to === "/collections" ? collectionsActive : location.pathname === link.to,
+                    isActive:
+                      link.to === "/collections"
+                        ? collectionsActive
+                        : location.pathname === link.to ||
+                          (link.to !== "/" && location.pathname.startsWith(link.to)),
                   })} inline-block`
                 }
               >
@@ -211,8 +302,8 @@ export default function Navbar() {
                   link.label
                 )}
               </NavLink>
-            )
-          )}
+            );
+          })}
         </nav>
         <NavbarSearch className="hidden lg:block flex-1 max-w-md mx-2" />
         <div className="flex items-center space-x-4 md:space-x-6 text-primary shrink-0">

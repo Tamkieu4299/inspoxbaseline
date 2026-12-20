@@ -14,6 +14,7 @@ import { useStoreCurrency } from "../useStoreCurrency";
 import { roundRetailVnd } from "../money";
 import { useCart } from "../cart/CartContext";
 import ProductComplementsSection from "../components/ProductComplementsSection";
+import ProductLearningArticles from "../components/ProductLearningArticles";
 import { trackAddToCart, trackProductView } from "../analytics/track";
 import {
   canPurchaseWithVariants,
@@ -287,6 +288,8 @@ export default function ProductDetail() {
             <ProductComplementsSection items={product.complement_products} />
           </RevealOnScroll>
         ) : null}
+
+        <ProductLearningArticles productSlug={product.slug} />
 
         <RevealOnScroll delay={120}>
           <ProductFeatureGrid features={product.features} />

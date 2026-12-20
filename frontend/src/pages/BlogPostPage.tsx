@@ -32,14 +32,14 @@ export default function BlogPostPage() {
   }
 
   if (isError || !post) {
-    return <Navigate to="/blogs" replace />;
+    return <Navigate to="/learning-center" replace />;
   }
 
   return (
     <main className="pt-20 py-16 px-4 md:px-8 max-w-[1440px] mx-auto">
       <RevealOnScroll immediate>
       <Link
-        to="/blogs"
+        to="/learning-center"
         className="font-label text-label-caps text-secondary hover:text-forest-green transition-colors inline-block mb-8"
       >
         {t("blog.back")}

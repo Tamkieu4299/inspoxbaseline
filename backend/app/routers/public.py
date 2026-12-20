@@ -888,19 +888,36 @@ def get_page(
 @router.get("/blog-posts", response_model=list[BlogPostSummaryOut])
 def list_blog_posts(
     lang: str = "en",
+    q: str | None = None,
+    category: str | None = None,
+    product_slug: str | None = None,
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
 ):
-    posts = (
-        db.execute(
-            select(BlogPost)
-            .options(selectinload(BlogPost.cover_media))
-            .where(BlogPost.tenant_id == tenant.id, BlogPost.is_active.is_(True))
-            .order_by(BlogPost.published_at.desc().nulls_last(), BlogPost.created_at.desc())
-        )
-        .scalars()
-        .all()
+    stmt = (
+        select(BlogPost)
+        .options(selectinload(BlogPost.cover_media))
+        .where(BlogPost.tenant_id == tenant.id, BlogPost.is_active.is_(True))
     )
+    if category:
+        stmt = stmt.where(BlogPost.learning_category == category)
+    if q:
+        term = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                BlogPost.title.ilike(term),
+                BlogPost.title_vi.ilike(term),
+                BlogPost.excerpt.ilike(term),
+                BlogPost.excerpt_vi.ilike(term),
+                BlogPost.slug.ilike(term),
+            )
+        )
+    posts = db.execute(
+        stmt.order_by(BlogPost.published_at.desc().nulls_last(), BlogPost.created_at.desc())
+    ).scalars().all()
+    if product_slug:
+        ps = product_slug.strip()
+        posts = [p for p in posts if ps in (p.product_slugs or [])]
     out = []
     for p in posts:
         data = BlogPostSummaryOut.model_validate(p).model_dump()
@@ -909,6 +926,10 @@ def list_blog_posts(
                 data["title"] = data["title_vi"]
             if data.get("excerpt_vi"):
                 data["excerpt"] = data["excerpt_vi"]
+            if data.get("learning_category_vi"):
+                data["learning_category"] = data["learning_category_vi"]
+        if data.get("product_slugs") is None:
+            data["product_slugs"] = []
         out.append(BlogPostSummaryOut.model_validate(data))
     return out
 
