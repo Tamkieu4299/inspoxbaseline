@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Baseline year-end promo set from SampleImages/baseline/promotion/yearend1 flyers.
 
-Creates four homepage trending collections (flyer hero art + SKUs), patches retail
-prices, and configures the interactive homepage popup per campaign.
+Patches retail prices and configures a **flyer carousel homepage popup** (not homepage
+trending tiles). Use --with-home-trending only if you explicitly want yearend collections
+on the home page.
 
 Usage:
   python3 deploy/setup_baseline_yearend1_promos.py --apply
-  python3 deploy/setup_baseline_yearend1_promos.py --apply --popup pure-aero
+  python3 deploy/setup_baseline_yearend1_promos.py --apply --revert-home
   INSPO_API_URL=https://baselineclub.vn INSPO_ADMIN_PASS=… python3 deploy/setup_baseline_yearend1_promos.py --apply
 """
 
@@ -98,6 +99,39 @@ PRODUCT_LINES: dict[str, list[dict]] = {
         {"slug": "fh-vot-tennis-head-squared", "label": "HEAD SQUARED (295G)", "price": 4_200_000},
     ],
 }
+
+# Homepage trending before yearend collection takeover (production backup Dec 2025).
+RESTORE_HOME_TRENDING = {
+    "trending_title": "ONCOURT",
+    "trending_title_vi": "BỘ SƯU TẬP",
+    "trending_view_all_label": "VIEW ALL",
+    "trending_view_all_label_vi": "XEM TẤT CẢ",
+    "trending_view_all_url": "/collections",
+}
+
+RESTORE_FEATURED_COLLECTIONS: dict[str, tuple[bool, int]] = {
+    "custom-rackets": (True, 0),
+    "yonex-rackets": (True, 5),
+    "baseline-gear": (False, 10),
+    "wilson-rackets": (True, 20),
+    "babolat-rackets": (True, 30),
+    "head-rackets": (True, 40),
+    "oncourt": (False, 60),
+}
+
+BRAND_COLLECTION_FOR_SLUG_PREFIX: list[tuple[str, str]] = [
+    ("ha-pure-aero", "babolat-rackets"),
+    ("ts-vot-tennis-wilson-blade", "wilson-rackets"),
+    ("ts-vot-tennis-wilson-defyer", "wilson-rackets"),
+    ("fh-vot-tennis-head-squared", "head-rackets"),
+]
+
+FLYER_POPUP_ORDER: list[tuple[str, str, str]] = [
+    ("pure-aero", "Pure Aero", "ha-pure-aero-gen9-unstrung"),
+    ("blade-v10", "Blade V10", "ts-vot-tennis-wilson-blade-100-v10-frm-2-wr208211u2-5503"),
+    ("defyer", "Wilson Defyer", "ts-vot-tennis-wilson-defyer-100-v1-chua-cang-day-wr215411u2"),
+    ("head-squared", "Head Squared", "fh-vot-tennis-head-squared"),
+]
 
 POPUP_SERIES_KEYS: dict[str, str] = {
     "pure-aero": "home.promo.seriesLine.pureAero",
@@ -207,7 +241,33 @@ def _ensure_collection(token: str, slug: str, spec: dict, hero_media_id: int) ->
     return int(out["id"])
 
 
-def _apply_popup(token: str, campaign: str) -> None:
+def _apply_flyer_popup(token: str, media_by_flyer: dict[str, int]) -> None:
+    items = []
+    for flyer_key, label, product_slug in FLYER_POPUP_ORDER:
+        mid = media_by_flyer.get(flyer_key)
+        if not mid:
+            raise SystemExit(f"Missing uploaded media for flyer {flyer_key}")
+        items.append(
+            {
+                "flyer_media_id": mid,
+                "label": label,
+                "link": f"/products/{product_slug}",
+            }
+        )
+    site = _request("GET", "/api/admin/site", token)
+    assert isinstance(site, dict)
+    site["home_popup_enabled"] = True
+    site["home_popup_media_id"] = None
+    site["home_popup_link"] = None
+    site["home_popup_items"] = items
+    site["home_popup_price"] = None
+    for media_key in ("logo_media", "favicon_media", "home_popup_media"):
+        site.pop(media_key, None)
+    updated = _request("PUT", "/api/admin/site", token, site)
+    print("Flyer popup slides:", json.dumps(updated.get("home_popup_items"), indent=2))
+
+
+def _apply_popup_products(token: str, campaign: str) -> None:
     key = campaign.replace("_", "-")
     if key not in PRODUCT_LINES:
         raise SystemExit(f"Unknown popup campaign: {campaign}")
@@ -220,29 +280,21 @@ def _apply_popup(token: str, campaign: str) -> None:
     site["home_popup_link"] = f"series:{series}"
     site["home_popup_items"] = items
     site["home_popup_price"] = None
-    for media_key in ("logo_media", "favicon_media", "home_popup_media"):
-        site.pop(media_key, None)
-    updated = _request("PUT", "/api/admin/site", token, site)
-    print("Home popup:", json.dumps(updated.get("home_popup_items"), indent=2))
-    print("Series line key:", site["home_popup_link"])
+    for drop in ("logo_media", "favicon_media", "home_popup_media"):
+        site.pop(drop, None)
+    _request("PUT", "/api/admin/site", token, site)
 
 
-def _apply_home_trending(token: str) -> None:
+def _revert_home_trending(token: str) -> None:
     home = _request("GET", "/api/admin/home", token)
     assert isinstance(home, dict)
-    home["trending_title"] = "YEAR-END OFFERS"
-    home["trending_title_vi"] = "ƯU ĐÃI CUỐI NĂM"
-    home["trending_view_all_label"] = "ALL COLLECTIONS"
-    home["trending_view_all_label_vi"] = "TẤT CẢ BỘ SƯU TẬP"
-    home["trending_view_all_url"] = "/collections"
-    sections = home.get("sections") or []
-    if not sections:
-        sections = [
-            {"id": "hero", "enabled": True},
-            {"id": "trending", "enabled": True, "limit": 4},
-            {"id": "latest_drops", "enabled": True, "limit": 8, "show_view_all": True},
-            {"id": "master", "enabled": True},
-        ]
+    home.update(RESTORE_HOME_TRENDING)
+    sections = home.get("sections") or [
+        {"id": "hero", "enabled": True},
+        {"id": "trending", "enabled": True, "limit": 4},
+        {"id": "latest_drops", "enabled": False, "limit": 8, "show_view_all": True},
+        {"id": "master", "enabled": True},
+    ]
     for item in sections:
         if isinstance(item, dict) and item.get("id") == "trending":
             item["enabled"] = True
@@ -251,7 +303,38 @@ def _apply_home_trending(token: str) -> None:
     for media_key in ("hero_media", "master_media", "brand_hero_media"):
         home.pop(media_key, None)
     _request("PUT", "/api/admin/home", token, home)
-    print("Home trending title set to YEAR-END OFFERS (4 collection tiles).")
+    print("Home trending reverted to ONCOURT / BỘ SƯU TẬP.")
+
+
+def _revert_collections(token: str, col_by_slug: dict[str, dict]) -> dict[str, int]:
+    ids: dict[str, int] = {}
+    for slug, (featured, order) in RESTORE_FEATURED_COLLECTIONS.items():
+        col = col_by_slug.get(slug)
+        if not col:
+            continue
+        body = {k: v for k, v in col.items() if k not in ("products", "hero_media")}
+        body["is_featured"] = featured
+        body["display_order"] = order
+        body.pop("hero_media", None)
+        _request("PUT", f"/api/admin/collections/{col['id']}", token, body)
+        ids[slug] = int(col["id"])
+    for slug in COLLECTION_DEFS:
+        col = col_by_slug.get(slug)
+        if not col:
+            continue
+        body = {k: v for k, v in col.items() if k not in ("products", "hero_media")}
+        body["is_featured"] = False
+        body.pop("hero_media", None)
+        _request("PUT", f"/api/admin/collections/{col['id']}", token, body)
+    print("Collection featuring restored (yearend-* hidden from home trending).")
+    return ids
+
+
+def _brand_collection_id(slug: str, col_ids: dict[str, int]) -> int | None:
+    for prefix, coll in BRAND_COLLECTION_FOR_SLUG_PREFIX:
+        if slug.startswith(prefix) or slug == prefix:
+            return col_ids.get(coll)
+    return None
 
 
 def main() -> int:
@@ -259,13 +342,21 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="Push changes to admin API")
     parser.add_argument(
         "--popup",
-        default="pure-aero",
-        choices=["pure-aero", "blade-v10", "defyer", "head-squared"],
-        help="Which flyer line powers the interactive homepage popup (default: pure-aero)",
+        default="flyers",
+        choices=["flyers", "pure-aero", "blade-v10", "defyer", "head-squared"],
+        help="Homepage popup: flyer carousel (default) or interactive product cards",
     )
     parser.add_argument("--skip-prices", action="store_true")
-    parser.add_argument("--skip-collections", action="store_true")
-    parser.add_argument("--skip-home", action="store_true")
+    parser.add_argument(
+        "--with-home-trending",
+        action="store_true",
+        help="Also feature yearend-* collections on the homepage (off by default)",
+    )
+    parser.add_argument(
+        "--revert-home",
+        action="store_true",
+        help="Restore pre-yearend homepage trending + collection featuring",
+    )
     parser.add_argument("--skip-popup", action="store_true")
     args = parser.parse_args()
 
@@ -297,36 +388,38 @@ def main() -> int:
     assert isinstance(products, list)
     by_slug = {p["slug"]: p for p in products if isinstance(p, dict)}
 
-    collection_ids: dict[str, int] = {}
-    if not args.skip_collections:
-        cols = _request("GET", "/api/admin/collections", token)
-        assert isinstance(cols, list)
+    cols = _request("GET", "/api/admin/collections", token)
+    assert isinstance(cols, list)
+    col_by_slug = {c["slug"]: c for c in cols if isinstance(c, dict)}
+
+    brand_col_ids: dict[str, int] = {}
+    if args.revert_home or not args.with_home_trending:
+        brand_col_ids = _revert_collections(token, col_by_slug)
+        _revert_home_trending(token)
+    elif args.with_home_trending:
         for col in cols:
             if col.get("slug") not in COLLECTION_DEFS and col.get("is_featured"):
                 body = {k: v for k, v in col.items() if k not in ("products", "hero_media")}
                 body["is_featured"] = False
-                for k in ("hero_media",):
-                    body.pop(k, None)
+                body.pop("hero_media", None)
                 _request("PUT", f"/api/admin/collections/{col['id']}", token, body)
-
         for coll_slug, spec in COLLECTION_DEFS.items():
             flyer = spec["flyer"]
             hero_id = media_by_flyer[flyer]
             cid = _ensure_collection(token, coll_slug, spec, hero_id)
-            collection_ids[coll_slug] = cid
+            brand_col_ids[coll_slug] = cid
             print(f"Collection {coll_slug} id={cid}")
 
     if not args.skip_prices:
         print("Patching retail prices…")
-        for line_key, rows in PRODUCT_LINES.items():
-            coll_slug = SLUG_TO_COLLECTION[line_key]
-            cid = collection_ids.get(coll_slug)
+        for _line_key, rows in PRODUCT_LINES.items():
             for row in rows:
                 product = by_slug.get(row["slug"])
                 if product is None:
                     print(f"  WARN missing product {row['slug']}", file=sys.stderr)
                     continue
                 body = _product_write_body(product, price=row["price"], exact=True)
+                cid = _brand_collection_id(row["slug"], brand_col_ids)
                 if cid:
                     body["collection_id"] = cid
                 if row["slug"] == "fh-vot-tennis-head-squared":
@@ -335,11 +428,11 @@ def main() -> int:
                 _request("PUT", f"/api/admin/products/{product['id']}", token, body)
                 print(f"  {row['slug']} → {row['price']:,.0f}₫")
 
-    if not args.skip_home:
-        _apply_home_trending(token)
-
     if not args.skip_popup:
-        _apply_popup(token, args.popup)
+        if args.popup == "flyers":
+            _apply_flyer_popup(token, media_by_flyer)
+        else:
+            _apply_popup_products(token, args.popup)
 
     print("Done. Redeploy frontend if HomePromoPopup series-line change is not live yet.")
     return 0

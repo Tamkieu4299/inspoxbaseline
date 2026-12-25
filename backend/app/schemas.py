@@ -583,6 +583,12 @@ class HomePopupProductPublic(BaseModel):
     compare_at_price: float | None = None
 
 
+class HomePopupFlyerPublic(BaseModel):
+    image_url: str
+    link: str | None = None
+    label: str | None = None
+
+
 class SiteSeoPublic(BaseModel):
     title: str
     description: str | None = None
@@ -611,6 +617,7 @@ class SitePublic(BaseModel):
     home_popup_link: str | None = None
     home_popup_price: float | None = None
     home_popup_products: list[HomePopupProductPublic] = Field(default_factory=list)
+    home_popup_flyers: list[HomePopupFlyerPublic] = Field(default_factory=list)
 
 
 class ShopQuizBase(BaseModel):

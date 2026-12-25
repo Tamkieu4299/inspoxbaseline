@@ -6,19 +6,29 @@ import { useLanguage } from "../i18n";
 import type { SitePublic } from "../types";
 import Icon from "./Icon";
 import HomePromoPopup from "./HomePromoPopup";
+import HomePromoFlyersPopup from "./HomePromoFlyersPopup";
 
 export function popupSessionKey(site: SitePublic): string {
-  const id =
-    (site.home_popup_products?.length
+  const flyerKey =
+    site.home_popup_flyers?.length
+      ? site.home_popup_flyers.map((f) => f.image_url).join("|")
+      : null;
+  const productKey =
+    site.home_popup_products?.length
       ? site.home_popup_products.map((p) => p.slug).join("|")
-      : null) ||
-    site.home_popup_image_url;
-  return `inspo-home-popup:${tenantSlug()}:${id}`;
+      : null;
+  const link = (site.home_popup_link || "").trim();
+  const id = flyerKey || productKey || site.home_popup_image_url || "promo";
+  return `inspo-home-popup:v3:${tenantSlug()}:${link}:${id}`;
 }
 
 export function hasStorefrontPromo(site: SitePublic | undefined): boolean {
   if (!site?.home_popup_enabled) return false;
-  return Boolean((site.home_popup_products?.length ?? 0) > 0 || site.home_popup_image_url);
+  return Boolean(
+    (site.home_popup_flyers?.length ?? 0) > 0 ||
+      (site.home_popup_products?.length ?? 0) > 0 ||
+      site.home_popup_image_url,
+  );
 }
 
 type ModalProps = {
@@ -30,6 +40,8 @@ type ModalProps = {
 
 function HomePromoModal({ site, open, onClose, recordSessionOnClose }: ModalProps) {
   const { t } = useLanguage();
+  const flyers = site.home_popup_flyers || [];
+  const hasFlyers = flyers.length > 0;
   const hasPromo = Boolean(site.home_popup_products?.length);
   const hasImage = Boolean(site.home_popup_image_url);
 
@@ -41,6 +53,10 @@ function HomePromoModal({ site, open, onClose, recordSessionOnClose }: ModalProp
   }
 
   if (!open) return null;
+
+  if (hasFlyers) {
+    return <HomePromoFlyersPopup site={site} flyers={flyers} onDismiss={dismiss} />;
+  }
 
   if (hasPromo) {
     return <HomePromoPopup site={site} onDismiss={dismiss} />;
@@ -103,9 +119,12 @@ export default function StorefrontPromo() {
   useEffect(() => {
     if (!active || !site) return;
     if (location.pathname !== "/") return;
-    if (sessionStorage.getItem(popupSessionKey(site))) return;
+    const key = popupSessionKey(site);
+    if (sessionStorage.getItem(key)) return;
     setOpenedByUser(false);
-    setOpen(true);
+    // Open after the homepage boot loader so the modal is not trapped underneath it.
+    const t = window.setTimeout(() => setOpen(true), 650);
+    return () => window.clearTimeout(t);
   }, [active, site, location.pathname]);
 
   function openFromFab() {

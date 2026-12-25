@@ -558,6 +558,13 @@ export interface SitePublic {
   home_popup_link?: string | null;
   home_popup_price?: number | null;
   home_popup_products?: HomePopupProductPublic[];
+  home_popup_flyers?: HomePopupFlyerPublic[];
+}
+
+export interface HomePopupFlyerPublic {
+  image_url: string;
+  link?: string | null;
+  label?: string | null;
 }
 
 export interface HomePopupProductPublic {

@@ -1120,6 +1120,31 @@ def get_quiz(
     return ShopQuizPublicOut.model_validate(data)
 
 
+def _resolve_home_popup_flyers(db: Session, items: list) -> list:
+    from ..schemas import HomePopupFlyerPublic
+
+    if not items:
+        return []
+    out: list[HomePopupFlyerPublic] = []
+    for raw in items:
+        if not isinstance(raw, dict):
+            continue
+        media_id = raw.get("flyer_media_id")
+        if media_id in (None, ""):
+            continue
+        try:
+            mid = int(media_id)
+        except (TypeError, ValueError):
+            continue
+        media = db.get(Media, mid)
+        if media is None or not media.url:
+            continue
+        link = str(raw.get("link") or "").strip() or None
+        label = str(raw.get("label") or "").strip() or None
+        out.append(HomePopupFlyerPublic(image_url=media.url, link=link, label=label))
+    return out
+
+
 def _resolve_home_popup_products(
     db: Session,
     tenant_id: int,
@@ -1135,6 +1160,8 @@ def _resolve_home_popup_products(
         if isinstance(raw, str) and raw.strip():
             slugs.append(raw.strip())
         elif isinstance(raw, dict):
+            if raw.get("flyer_media_id") not in (None, ""):
+                continue
             slug = str(raw.get("slug") or "").strip()
             if not slug:
                 continue
@@ -1301,6 +1328,11 @@ def get_site(
         home_popup_price=float(site.home_popup_price) if site.home_popup_price else None,
         home_popup_products=(
             _resolve_home_popup_products(db, tenant.id, site.home_popup_items or [], lang)
+            if site.home_popup_enabled
+            else []
+        ),
+        home_popup_flyers=(
+            _resolve_home_popup_flyers(db, site.home_popup_items or [])
             if site.home_popup_enabled
             else []
         ),

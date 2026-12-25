@@ -48,7 +48,7 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-6 home-promo-backdrop"
+      className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 home-promo-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={t("home.popup.aria")}
