@@ -9,6 +9,7 @@
 #   bash deploy/vps-ssh-deploy.sh deploy       # remote: docker + import (needs zip on server)
 #   bash deploy/vps-ssh-deploy.sh fix-media    # rewrite image URLs + rebuild frontends
 #   bash deploy/vps-ssh-deploy.sh status       # docker ps + health curls on VPS
+#   bash deploy/vps-ssh-deploy.sh pull-backup  # export prod + download to Mac (see pull-production-backup.sh)
 #
 # Requires on Mac: sshpass (brew install hudochenkov/sshpass/sshpass)
 set -euo pipefail
@@ -190,6 +191,10 @@ REMOTE
   echo "Media fix applied on ${VPS_HOST}"
 }
 
+cmd_pull_backup() {
+  bash "$ROOT/deploy/pull-production-backup.sh" "$@"
+}
+
 cmd_status() {
   ssh_cmd "cd ${VPS_INSTALL_DIR} && docker ps --format 'table {{.Names}}\t{{.Status}}' && curl -sf http://127.0.0.1:8000/api/health && echo health_ok"
 }
@@ -203,6 +208,7 @@ main() {
     upload) cmd_upload ;;
     deploy) cmd_deploy ;;
     fix-media) cmd_fix_media ;;
+    pull-backup) shift; cmd_pull_backup "$@" ;;
     status) cmd_status ;;
     all)
       cmd_package
@@ -210,7 +216,7 @@ main() {
       cmd_deploy
       ;;
     *)
-      die "Unknown action: $ACTION (package|upload|deploy|fix-media|status|all)"
+      die "Unknown action: $ACTION (package|upload|deploy|fix-media|pull-backup|status|all)"
       ;;
   esac
 }

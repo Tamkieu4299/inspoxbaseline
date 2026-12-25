@@ -90,8 +90,12 @@ with open(out, "w", encoding="utf-8") as f:
 print("manifest ok")
 PY
 
-echo "Verifying backup..."
-bash "$DIR/verify-backup.sh"
+if command -v sqlite3 >/dev/null 2>&1; then
+  echo "Verifying backup..."
+  bash "$DIR/verify-backup.sh"
+else
+  echo "Skipping verify-backup (sqlite3 not installed on this host)."
+fi
 
 echo "Done. Backup written to:"
 ls -lh "$BACKUP"

@@ -5,7 +5,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP="$DIR/backup"
+BACKUP="${BACKUP:-$DIR/backup}"
 DB="$BACKUP/inspo.db"
 MINIO="$BACKUP/minio-data.tar.gz"
 MANIFEST="$BACKUP/manifest.json"

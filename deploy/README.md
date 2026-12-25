@@ -256,6 +256,26 @@ bash deploy/verify-backup.sh  # optional sanity check
 
 Copy `deploy/backup/` somewhere safe (Time Machine, cloud drive). It is gitignored.
 
+### Pull production snapshot to your Mac
+
+Downloads the live VPS database + MinIO media for safekeeping or local debugging (requires `deploy/vps.credentials` and `sshpass`):
+
+```bash
+bash deploy/pull-production-backup.sh
+# or: bash deploy/vps-ssh-deploy.sh pull-backup
+```
+
+Writes timestamped files under `deploy/backup-from-production/` (gitignored) and a `latest` symlink. The MinIO tar is large (~hundreds of MB); plan for a long download.
+
+**Debug a production bug locally** (wipes local Docker volumes, loads prod data):
+
+```bash
+bash deploy/restore-production-snapshot.sh    # copies latest pull into deploy/backup, then prompts
+bash deploy/restore-from-backup.sh --yes      # after copy, or use restore-production-snapshot flow
+```
+
+Use baseline storefront port **3001** / `X-Tenant: baseline` after restore. Production `.env` secrets are not in the backup — copy separately if API URLs differ.
+
 ### Restore on the same machine (factory reset)
 
 Wipes local Docker volumes and re-imports the backup — same as “start from this snapshot”:

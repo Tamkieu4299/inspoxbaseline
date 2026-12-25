@@ -10,9 +10,26 @@ type Props = {
   onDismiss: () => void;
 };
 
+function promoSeriesLineKey(link: string | null | undefined): string {
+  const raw = (link || "").trim();
+  if (raw.startsWith("series:")) {
+    const key = raw.slice("series:".length).trim();
+    return key || "home.promo.seriesLine";
+  }
+  return "home.promo.seriesLine";
+}
+
+function promoProductGridClass(count: number): string {
+  if (count <= 1) return "grid grid-cols-1 gap-3 sm:gap-4 mb-5 max-w-xs mx-auto";
+  if (count === 2) return "grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-5";
+  if (count === 4) return "grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-5";
+  return "grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5";
+}
+
 export default function HomePromoPopup({ site, onDismiss }: Props) {
   const { lang, t } = useLanguage();
   const products = site.home_popup_products || [];
+  const seriesLineKey = promoSeriesLineKey(site.home_popup_link);
   const locale = lang === "vi" ? "vi-VN" : "en-US";
   const currency = site.currency_code || "VND";
   const flatPromoPrice = site.home_popup_price ?? null;
@@ -68,11 +85,11 @@ export default function HomePromoPopup({ site, onDismiss }: Props) {
               </h2>
             </div>
             <p className="font-headline text-sm sm:text-base uppercase tracking-[0.2em] mt-4 text-[#0B241E]/90">
-              {t("home.promo.seriesLine")}
+              {t(seriesLineKey)}
             </p>
           </header>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
+          <div className={promoProductGridClass(products.length)}>
             {products.map((p, i) => (
               <Link
                 key={p.slug}
